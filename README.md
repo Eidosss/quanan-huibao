@@ -24,6 +24,9 @@
 | :---: | :---: |
 | <img src="assets/preview-night.jpg" alt="夜间 4000K 建筑灯光与家具投影" width="100%" /> | <img src="assets/preview-measure.jpg" alt="两点自由 3D 边线吸附测距" width="100%" /> |
 
+- **风格驱动建模与客餐厅背景墙聚焦**
+  - 启用 Skill 后主动询问设计风格与参考图：有参考图则严格按参考图建模立面造型，无参考图则联网搜索对应风格自主建模；
+  - 背景墙建模严格聚焦**客餐厅**（客厅/餐厅/会客厅主背景墙），**厨房、卧室、卫生间、书房不建背景墙**，兼顾表现力与白模空间克制感。
 - **严格忠于 CAD 图纸（1:1 叠图硬门禁）**
   - 内置 5 cm 形态学墙体提取（`scripts/grid.mjs`）、4 cm 家具 OBB 自动提取（`scripts/furn.mjs`）与门弧朝向读取（`scripts/doors_from_cad.mjs`），配套 `validate_white.mjs`、`cad_check.mjs`、`overlay_check.py` 与 `capture.mjs` 自动化校验；
   - 区分 `flat`（平层）/ `duplex`（复式）/ `villa`（别墅）建筑类型，弧形墙角支持墙体、楼板、内腔与定制柜联动建模，全楼层统一哑光浅蓝灰（`#55667a`）建筑剖切面。
