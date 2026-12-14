@@ -1,74 +1,68 @@
 <div align="center">
 
-# CAD to 3D White Model Skill
+# 全案汇报前期网页版（`quanan-huibao`）
 
-**丢进几张 CAD 平面图，让 AI 直接生成可交互的网页版 3D 建筑白模汇报系统**
+**将建筑 / 室内 CAD 平面图（DWG / DXF / 矢量 PDF）结合外观实景照与软装参考图，一键生成画廊级 4K 网页端 3D 交互白模汇报系统**
 
-无需打开 SketchUp / 3ds Max · 板楼平层 / 复式 / 别墅全适配 · 1:1 CAD 叠图硬校验 · 浏览器直开 · 日夜四通道暖光
+桌面 4K + 手机自动适配 · 60 FPS 丝滑切层/分层 · 3D 边线吸附测距 · 3500K–5000K 渐亮夜景 · 全自托管 Three.js 零海外 CDN 延迟
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-002FA7.svg)](LICENSE)
-[![Three.js](https://img.shields.io/badge/Engine-Three.js_WebGL-1d1d1f.svg)](https://threejs.org/)
-[![Skill](https://img.shields.io/badge/Agent_Skill-Claude_Code_%7C_Antigravity_%7C_Codex-002FA7.svg)](SKILL.md)
+[![Engine: Three.js r172](https://img.shields.io/badge/Engine-Three.js_r172_Self--Hosted-1d1d1f.svg)](templates/lib/three)
+[![Skill](https://img.shields.io/badge/Agent_Skill-quanan--huibao-002FA7.svg)](SKILL.md)
 
 <br />
 
-<img src="assets/hero_cad_grow.jpg" alt="从真实 CAD 平面图生长出 3D 建筑白模" width="92%" />
+<img src="assets/preview-day.jpg" alt="全案汇报前期网页版 3D 建筑白模日间全景" width="88%" />
 
 </div>
 
 ---
 
-## 这是什么？
+## 核心特性
 
-传统的室内设计方案汇报大多停留在 **2D 平面图 + 静态 PPT**，客户很难一眼看懂空间动线、多层上下关系和早晚灯光氛围；而临时拉全套 3D 渲染又太费时间。
-
-这个开源仓库是一套**开箱即用的 AI Agent Skill + 通用 CAD 几何提取脚本 + Three.js 建筑画廊白模渲染引擎**。把它装进你的 AI 编程工具，放进 CAD 图纸，就能带着 AI 分步生成一套**发个网页就能逛的 3D 交互白模方案**：
-
-| 夜间暖光全景 · 四通道建筑布光 | 白模 + 跨层动线 + 多灯光实景合体 |
+| 夜间 4000K 渐亮光影与立体家具投影 | 浅蓝灰剖切面与 3D 边线吸附测距 |
 | :---: | :---: |
-| <img src="assets/hero_night_villa.jpg" alt="夜间暖光 3D 建筑白模" width="100%" /> | <img src="assets/hero_workflow_triad.jpg" alt="白模、动线与多灯光实景联动" width="100%" /> |
+| <img src="assets/preview-night.jpg" alt="夜间 4000K 建筑灯光与家具投影" width="100%" /> | <img src="assets/preview-measure.jpg" alt="两点自由 3D 边线吸附测距" width="100%" /> |
 
-### 核心能力一览
-
-- **纯 CAD 矢量直出（零手猜）**：内置 5 cm 栅格形态学墙体提取（`scripts/grid.mjs`）与 4 cm 家具 OBB 自动提取（`scripts/furn.mjs`），支持矢量 PDF、DXF 与 DWG 裁剪转码；
-- **建筑类型硬防呆（Typology Gate）**：原生区分 `flat`（板楼/高层平层）、`duplex`（复式/跃层）与 `villa`（独栋别墅），自动校验并杜绝给板楼平层瞎加别墅草坪/围墙/大园林；
-- **1:1 叠图 + 三道自动化硬门禁**：`scripts/validate_white.mjs`（JSON 自洽：越界、假窗帘、类型违规、移门出洞、楼梯编号）、`scripts/cad_check.mjs`（与 CAD 一致：墙线覆盖、家具轮廓贴合度、门向、楼梯踏步、室外无脑补，别墅同样适用）、`scripts/overlay_check.py`（CAD 底图叠加，含门弧、移门箭头、楼梯编号）与 `scripts/capture.mjs`（无头 Chrome 零报错截图，含每层切层与门全开）；
-- **机械化判读，弱模型也稳**：`extract_dxf_layers.py` 显式矩阵递归图块（不再静默丢图块）、`--survey` 找出多方案图框、`--floors` 一次输出各层世界坐标；`doors_from_cad.mjs` 从 CAD 门弧直接读出平开门的铰链与开向；楼梯按 CAD 踏步逐级生成（`treads`）；
-- **开箱即用建筑画廊渲染壳**：AI 无需重写前端，只需生成 `data/white.json`，直接获得长焦 `FOV 6°` 轴测镜头、克莱因蓝 `#002FA7` 连续半调剖切面、28° 发丝轮廓线、GTAO 柔影、四通道夜景、可动门窗帘/电梯与东方叶卡防穿模绿植；
-- **截图红笔圈图精修 & 实景联动**：支持红框圈图定向改模，以及 3D 比例小人动线与重点房间同视角多灯光实景切换。
-
-<div align="center">
-  <img src="assets/hero_lighting_twin.jpg" alt="重点空间同视角多灯光实景实时切换" width="88%" />
-</div>
+- **严格忠于 CAD 图纸（1:1 叠图硬门禁）**
+  - 内置 5 cm 形态学墙体提取（`scripts/grid.mjs`）、4 cm 家具 OBB 自动提取（`scripts/furn.mjs`）与门弧朝向读取（`scripts/doors_from_cad.mjs`），配套 `validate_white.mjs`、`cad_check.mjs`、`overlay_check.py` 与 `capture.mjs` 自动化校验；
+  - 区分 `flat`（平层）/ `duplex`（复式）/ `villa`（别墅）建筑类型，弧形墙角支持墙体、楼板、内腔与定制柜联动建模，全楼层统一哑光浅蓝灰（`#55667a`）建筑剖切面。
+- **两段式法式线稿开场首页**
+  - 第一幕零延迟展示项目标题与 `0% → 100%` 实时百分比进度条；
+  - 第二幕走满 `100%` 后由纯 GPU 合成羽化幕帘带动建筑线稿缓升与落叶轻飘，点击“进入白模空间”平滑入场。
+- **4K 画廊画质 + 60 FPS 丝滑切层/分层**
+  - 桌面端锁定原生 2× DPR（`3840×2160`）、`4× MSAA`、`4096×4096` 紧贴地阴影与 `24-sample GTAO`；运动期间动态绕过重渲染并在静止后 `0.38 s` 柔和回升，保证切层与爆炸分层全程 60 FPS 无卡顿；
+  - 全屋定制柜体与软装家具双色系分区，支持可动门体、双层褶皱窗帘与三面观光家用电梯（手动选层 + 切层自动跟层）。
+- **建筑级夜间灯光、三档色温与严格卧室分区**
+  - 支持 **`3500K` / `4000K`（默认）/ `5000K`** 三档亮度归一化色温，切换日夜与场景时呈现柔和**光晕渐亮**动效，并带真实家具立体投影；
+  - 严格区分卧室与非卧室（门洞 + 薄隔墙零渗光）：**全屋**全开、**会客**仅开非卧室公区灯、**就寝**仅开卧室灯；自动覆盖地下室车库与夹层挑空空间，并按文字标注中心/区域几何中心自动布光。
+- **两点 3D 边线吸附测距工具**
+  - 起点与终点均支持墙边/门洞/柜边磁吸（不做强跳顶点）及 `X / Z / 垂直 / 水平` 自动正交吸附，实时显示米 + 毫米与高差；退出测距时自动清空全部测量数据。
+- **电脑 / 手机单链接全自动适配 & 移动端 WebGL 防发黑**
+  - 同一网址在手机微信 / Safari / Chrome 打开自动切换竖屏广角取景、单指旋转/双指缩放平移与零溢出双排悬浮栏；
+  - 彻底消除天空贴图与夜间查表纹理的 `FloatType` 浮点纹理依赖，移动端自动切为原生硬件抗锯齿直出 + 硬件半球天光补光，真机明亮通透不发黑。
+- **100% 自托管 Three.js 与防缓存部署**
+  - 全部 17 个 Three.js r172 ES 模块内置于 `templates/lib/three/`，国内打开零海外 CDN 延迟；配合导入图完整性校验与 `?v=<release>` 防缓存机制，一键直传 Cloudflare Pages。
 
 ---
 
-## 4 步开箱即用
+## 快速安装与使用
 
-### 1. 安装 Skill 到你的 AI 编程工具
+### 1. 安装 Skill
 
 ```bash
-# 示例：安装到 Claude Code 全局 Skills 目录
-git clone https://github.com/Wangtielong/cad-to-3d.git ~/.claude/skills/cad-to-3d
+# 安装到 Antigravity / Claude Code / Codex 等全局 Skills 目录
+git clone https://github.com/Eidosss/quanan-huibao.git ~/.gemini/config/skills/quanan-huibao
 ```
 
-> 同样兼容 **Cursor / Antigravity / Codex / OpenCode** 等支持 `SKILL.md` 的 AI 编程工具。
+### 2. 在对话中调用
 
-### 2. 准备好 CAD 图纸（矢量 PDF / DXF / DWG）
-
-把项目图纸放进同一目录（建议每层单独导出一张保留图层信息的矢量 PDF 或 DXF，详见 [CAD 出图整理清单](docs/cad-preparation.md)）。
-
-### 3. 说明建筑类型与基准，让 AI 启动建模
+准备好项目 CAD 图纸（DWG / DXF / 矢量 PDF），可选附带建筑外观实景照与软装参考图，直接告诉 AI：
 
 ```text
-请使用 quanan-huibao（全案汇报前期网页版）Skill，读取 ./cad/ 下的图纸。
-本项目是板楼一层平层（typology: flat），仅按图还原室内与东侧实画露台，不要加院墙和大草坪。
-先跑完图层盘点、1:1 CAD 叠图校验（validate_white.mjs + overlay_check.py）和首层白模截图给我确认。
+请调用 quanan-huibao 技能，根据这些 CAD 平面图（及外观/参考图）为我生成网页版 3D 建筑白模。
+先在本地预览并完成核对与精修，经我审核确认后再同步上线。
 ```
-
-### 4. 红笔圈图精修 & 挂接动线 / 效果图
-
-浏览器打开本地预览（`node scripts/serve.mjs`），哪里需要微调直接截图红笔圈出，AI 会定向定位坐标修复并重拍局部特写验证。
 
 ---
 
@@ -76,50 +70,38 @@ git clone https://github.com/Wangtielong/cad-to-3d.git ~/.claude/skills/cad-to-3
 
 ```text
 .
-├── SKILL.md                      # AI Agent 标准 Skill 入口（六条硬红线 + 6 步工作流 + 三道门禁）
+├── SKILL.md                      # AI Agent 标准 Skill 入口（硬红线 + 全流程 + 验收清单）
 ├── README.md                     # 本说明文档
 ├── docs/
-│   ├── aesthetic-spec.md         # 建筑画廊白模视觉与建筑类型边界规范
-│   ├── cad-semantics.md          # CAD 语义判读手册：混层、楼梯逐级、门向、下沉庭院/采光井归属（建模前必读）
-│   ├── cad-preparation.md        # 室内设计师 CAD 图层清理与导出清单
-│   └── visual-refinement.md      # 红框截图精修实战指南
-├── scripts/
-│   ├── extract_pdf_vectors.py    # 跨平台 PDF 矢量提取脚本（Python / PyMuPDF）
-│   ├── extract_dxf_layers.py     # DXF 提取：显式矩阵递归图块、--survey 找图框、--floors 各层世界坐标、门弧/圆/图块；0 层按颜色拆层、自动绕过损坏的 MESH
-│   ├── plot_layers.py            # 每个图层一格的对照图：看图决定 cal.json 的图层角色
-│   ├── furn_sheet.py             # 每个家具盒子一格、放大到 CAD 符号上：逐格核对摆位和尺寸
-│   ├── roles.mjs                 # 图层 → 构件角色映射（cal.json roles，cad_check 与 doors_from_cad 共用）
-│   ├── grid.mjs                  # 零依赖 5 cm 栅格闭运算墙体/玻璃轮廓提取引擎
-│   ├── furn.mjs                  # 零依赖 4 cm CAD 家具 OBB 与朝向自动提取引擎
-│   ├── validate_white.mjs        # 门禁 1：white.json 自洽（类型/越界/假窗帘/移门出洞/楼梯编号/家具类型）
-│   ├── cad_check.mjs             # 门禁 2：与 CAD 一致（墙线覆盖/房间被填实/家具贴合度/门向/楼梯踏步/室外无脑补）
-│   ├── doors_from_cad.mjs        # CAD 门弧 → doors[]（铰链、关闭位、带符号开向；剔除床角/浴缸/柜门等非门弧）
-│   ├── door_sense.mjs            # 门弧判读共享逻辑
-│   ├── overlay_check.py          # 1:1 CAD 叠图（含门弧开向、移门箭头、楼梯级数编号）
-│   ├── capture.mjs               # 门禁 3：无头 Chrome 截图（先跑门禁 1、2，未通过则拒绝出图；含每层切层、门全开、--jobs 近景）
-│   ├── serve.mjs                 # 零依赖 Node 本地静态预览服务器
-│   └── macos/                    # macOS 原生 Swift 高速 PDF OCG 图层提取与预览工具
+│   ├── production-rules.md       # 实战固化生产规则（4K/60FPS、移动端防发黑、灯光分区、测距、防缓存部署）
+│   ├── aesthetic-spec.md         # 建筑画廊白模视觉与双色系规范
+│   ├── cad-semantics.md          # CAD 语义判读手册（混层、楼梯、门向、下沉庭院/采光井）
+│   ├── cad-preparation.md        # CAD 图层清理与导出清单
+│   └── visual-refinement.md      # 红框截图闭环精修指南
+├── scripts/                      # CAD 矢量/网格/家具提取、自动门禁校验、无头实拍与本地静态服务
 ├── templates/
-│   ├── index.html                # 开箱即用的通用 3D 白模交互页（自动适配单层/多层）
-│   ├── css/model.css             # 建筑画廊极简 UI 样式
-│   ├── js/                       # 通用 Three.js 白模渲染壳（含 scene-builder.js 与 app.js）
+│   ├── index.html                # 通用 3D 白模入口页（含两段式法式开场与双端响应式结构）
+│   ├── css/model.css             # 桌面 + 手机竖屏/横屏响应式画廊 UI 样式
+│   ├── js/                       # Three.js 白模引擎（app / build / scene-builder / nightlight / components / env / measure）
+│   ├── lib/three/                # 100% 本地自托管 Three.js r172（17 个核心与后处理 ES 模块）
 │   └── schema/                   # 跨层标定 cal.json 与 white.json 数据规范
-└── assets/                       # 脱敏成品效果展示图
+└── assets/                       # 脱敏成品效果预览图
 ```
 
 ---
 
-## 交互快捷键（生成后的网页端）
+## 网页端交互快捷键
 
 | 按键 | 功能 | 按键 | 功能 |
 | :---: | :--- | :---: | :--- |
-| `0` | 全景模式 | `Space` | 日间 / 夜间暖光切换 |
-| `E` | 多层一键爆炸展开 | `L` | 切换灯光场景（全屋 / 会客 / 就寝 / 展陈） |
-| `1–4` | 单层剖切（多层项目） | `D / C / V` | 联动开关全屋门体 / 双层窗帘 / 电梯 |
-| `T` | 纯顶视平面切换 | `H` | 纯净模式（隐藏全部 UI，适合录屏展示） |
+| `0` | 全景模式 | `Space` | 日间 / 夜间渐亮切换 |
+| `E` | 多层 60 FPS 爆炸分层 | `L` | 切换夜间场景（全屋 / 会客 / 就寝） |
+| `1–5` | 单层剖切（电梯自动跟层） | `K` | 切换光源色温（3500K / 4000K / 5000K） |
+| `T` | 纯顶视平面切换 | `M` | 开启 / 退出 3D 测距（退出自动清空） |
+| `D / C / V` | 开关全屋门体 / 窗帘 / 切换电梯 | `B / H / ESC` | 房间标注 / 隐藏界面 / 取消退出 |
 
 ---
 
 ## License
 
-基于 [MIT License](LICENSE) 开源，欢迎设计师与开发者自由复用、二开和分享。
+MIT License — 详见 [LICENSE](LICENSE)。
