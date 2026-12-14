@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>全案建筑白模演示系统</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<link rel="preload" href="data/white.json" as="fetch" crossorigin>
+<link rel="modulepreload" href="lib/three/build/three.module.js">
+<link rel="modulepreload" href="lib/three/build/three.core.js">
+<link rel="stylesheet" href="css/model.css">
+<style>
+  .dock .lbl { border: 1px solid var(--line); }
+  .dock .lbl.on { color: var(--klein); background: transparent; border-color: var(--klein); }
+  body.night .dock .lbl.on { color: #fff; border-color: #fff; }
+  .legend { position: fixed; left: 52px; bottom: 40px; font-size: 10px; line-height: 2; letter-spacing: .18em; color: var(--mute); pointer-events: none; transition: color 1s; }
+  .legend b { display: inline-block; width: 14px; height: 9px; margin-right: 8px; vertical-align: -1px;
+    background: #55667a; border: 1px solid rgba(85, 102, 122, .45); }
+  body.shot .hint, body.shot .legend, body.shot #veil { display: none; }
+  .dock .views + .sep + .views button { min-width: 44px; letter-spacing: .08em; }
+  body.clean .legend { opacity: 0; }
+  .dock .comps { display: flex; align-items: center; gap: 4px; }
+  .dock .comps button { min-width: 0; padding: 0 11px; letter-spacing: .14em; }
+  .lift-wrap { position: relative; display: flex; align-items: center; }
+  #cLift { font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 6px; }
+  #cLift::after { content: ''; width: 0; height: 0; border-left: 3.5px solid transparent; border-right: 3.5px solid transparent; border-bottom: 4.5px solid currentColor; opacity: .65; transition: transform .22s; }
+  .lift-wrap.open #cLift::after { transform: rotate(180deg); }
+  .lift-menu { position: absolute; bottom: calc(100% + 12px); right: 0; min-width: 84px; display: flex; flex-direction: column; gap: 2px; padding: 5px; border-radius: 14px;
+    background: var(--glass); border: 1px solid var(--glassLine); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .09); opacity: 0; pointer-events: none; transform: translateY(6px); transition: opacity .22s, transform .22s; z-index: 15; }
+  .lift-wrap.open .lift-menu { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .lift-menu .lm-hd { font-size: 9px; letter-spacing: .2em; color: var(--mute); text-align: center; padding: 3px 6px 5px; border-bottom: 1px solid var(--line); margin-bottom: 2px; }
+  .lift-menu button { height: 27px; width: 100%; min-width: 0; padding: 0 12px; border-radius: 999px; font-size: 11px; letter-spacing: .12em; color: var(--mute); text-align: center; font-variant-numeric: tabular-nums; }
+  .lift-menu button:hover { color: var(--ink); background: rgba(0, 0, 0, .04); }
+  body.night .lift-menu button:hover { background: rgba(255, 255, 255, .08); }
+  .lift-menu button.on { color: #fff; background: #002FA7; }
+  body.night .lift-menu button.on { color: #1d1d1f; background: #f3e6d4; }
+  body.clean .lift-menu { opacity: 0; pointer-events: none; }
+</style>
+<!-- Self-hosted Three.js r172 on Cloudflare Pages Edge (zero jsDelivr overseas CDN lag!) -->
+<script type="importmap">
+{ "imports": {
+  "three": "./lib/three/build/three.module.js",
+  "three/addons/": "./lib/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="labels"></div>
+<div id="measureLabels"></div>
+<div id="measureBar" class="meas-bar" role="status">
+  <span class="mb-dot"></span>
+  <span id="measTip">点击模型任意位置确定起点</span>
+  <button id="measUndo" type="button">撤销</button>
+  <button id="measClear" type="button">清空</button>
+  <button id="measExit" type="button" class="mb-exit">退出</button>
+</div>
+
+<header class="brand">
+  <div class="kicker">ARCHITECTURAL WHITE MODEL</div>
+  <h1>项目建筑白模</h1>
+  <div class="sub"><span>B2–3F</span><em></em><span>法式建筑白模</span></div>
+</header>
+<div class="compass" title="北"><div id="needle"><b></b><span>N</span></div></div>
+
+<div id="card"></div>
+
+<nav class="dock">
+  <div class="dock-row r1">
+    <div class="views" id="viewsPrimary">
+      <button data-view="overview" class="on">全景</button>
+      <button data-view="top">顶视</button>
+    </div>
+    <span class="sep"></span>
+    <div class="views" id="viewsFloors"></div>
+  </div>
+  <span class="sep dock-mid"></span>
+  <div class="dock-row r2">
+    <div class="looks"><button data-look="0" class="on">日间</button><button data-look="1">夜间</button></div>
+    <span class="sep"></span>
+    <button id="lbl" class="lbl on">标注</button>
+    <button id="cMeas" class="lbl" title="两点自由测距（自动正交吸附）· M">测距</button>
+    <span class="sep"></span>
+    <div class="comps">
+      <button id="cDoor" class="lbl" title="平开 / 推拉 / 口袋门 · D">门 · 关</button>
+      <button id="cCur" class="lbl on" title="双层褶皱窗帘 · C">窗帘 · 开</button>
+      <div class="lift-wrap" id="liftWrap">
+        <button id="cLift" class="lbl" title="选择电梯停靠楼层 · V 切换">电梯 · 1F</button>
+        <div class="lift-menu" id="liftMenu" role="menu"></div>
+      </div>
+    </div>
+  </div>
+</nav>
+<div class="scenes" id="scenes"></div>
+<div class="m-hint">单指旋转 · 双指缩放与平移</div>
+<div class="hint">拖动旋转 · 滚轮缩放 · 右键平移<br>0 全景 · T 顶视 · E 分层 · 空格 日间 / 夜间<br>L 灯光场景 · K 色温 · M 测距 · B 标注 · H 隐藏界面<br>D 门 · C 窗帘 · V 电梯</div>
+<div class="legend"><b></b>建筑白模</div>
+<div id="veil" class="french-intro" role="dialog" aria-label="项目白模首页">
+  <div class="fi-frame">
+    <span class="fi-corner tl"></span><span class="fi-corner tr"></span>
+    <span class="fi-corner bl"></span><span class="fi-corner br"></span>
+  </div>
+  <div class="fi-leaves" aria-hidden="true">
+    <svg class="fi-leaf l1" viewBox="0 0 36 22" fill="none"><path d="M2 15 C10 4 24 3 34 9 C24 18 11 19 2 15 Z" stroke="#a88a5e" stroke-width="1.05" stroke-linejoin="round"/><path d="M2 15 C13 12 22 10 32 9 M12 13 L16 8 M19 11 L24 14" stroke="#a88a5e" stroke-opacity=".75" stroke-width=".75" stroke-linecap="round"/></svg>
+    <svg class="fi-leaf l2" viewBox="0 0 36 22" fill="none"><path d="M3 13 C11 3 25 4 33 11 C23 19 10 18 3 13 Z" stroke="#002FA7" stroke-opacity=".62" stroke-width="1" stroke-linejoin="round"/><path d="M3 13 C13 11 23 10 31 11 M14 11 L18 7 M20 11 L24 15" stroke="#002FA7" stroke-opacity=".48" stroke-width=".7" stroke-linecap="round"/></svg>
+    <svg class="fi-leaf l3" viewBox="0 0 36 22" fill="none"><path d="M2 15 C10 4 24 3 34 9 C24 18 11 19 2 15 Z" stroke="#a88a5e" stroke-width="1.05" stroke-linejoin="round"/><path d="M2 15 C13 12 22 10 32 9 M11 13 L15 8 M18 11 L23 14" stroke="#a88a5e" stroke-opacity=".75" stroke-width=".75" stroke-linecap="round"/></svg>
+    <svg class="fi-leaf l4" viewBox="0 0 36 22" fill="none"><path d="M4 14 C12 4 24 4 32 10 C22 18 11 18 4 14 Z" stroke="#8e7752" stroke-width="1" stroke-linejoin="round"/><path d="M4 14 C14 11 22 10 30 10 M13 12 L17 7" stroke="#8e7752" stroke-opacity=".7" stroke-width=".7" stroke-linecap="round"/></svg>
+    <svg class="fi-leaf l5" viewBox="0 0 36 22" fill="none"><path d="M2 15 C10 4 24 3 34 9 C24 18 11 19 2 15 Z" stroke="#a88a5e" stroke-width="1.05" stroke-linejoin="round"/><path d="M2 15 C13 12 22 10 32 9 M13 12 L17 7 M20 11 L25 14" stroke="#a88a5e" stroke-opacity=".75" stroke-width=".75" stroke-linecap="round"/></svg>
+    <svg class="fi-leaf l6" viewBox="0 0 36 22" fill="none"><path d="M3 13 C11 3 25 4 33 11 C23 19 10 18 3 13 Z" stroke="#002FA7" stroke-opacity=".58" stroke-width="1" stroke-linejoin="round"/><path d="M3 13 C13 11 23 10 31 11 M14 11 L18 7" stroke="#002FA7" stroke-opacity=".45" stroke-width=".7" stroke-linecap="round"/></svg>
+    <svg class="fi-leaf l7" viewBox="0 0 36 22" fill="none"><path d="M2 15 C10 4 24 3 34 9 C24 18 11 19 2 15 Z" stroke="#a88a5e" stroke-width="1" stroke-linejoin="round"/><path d="M2 15 C13 12 22 10 32 9 M12 13 L16 8" stroke="#a88a5e" stroke-opacity=".72" stroke-width=".7" stroke-linecap="round"/></svg>
+    <svg class="fi-leaf l8" viewBox="0 0 36 22" fill="none"><path d="M4 14 C12 4 24 4 32 10 C22 18 11 18 4 14 Z" stroke="#8e7752" stroke-width="1" stroke-linejoin="round"/><path d="M4 14 C14 11 22 10 30 10 M13 12 L18 8 M20 10 L24 14" stroke="#8e7752" stroke-opacity=".7" stroke-width=".7" stroke-linecap="round"/></svg>
+    <svg class="fi-leaf l9" viewBox="0 0 36 22" fill="none"><path d="M2 15 C10 4 24 3 34 9 C24 18 11 19 2 15 Z" stroke="#a88a5e" stroke-width="1.05" stroke-linejoin="round"/><path d="M2 15 C13 12 22 10 32 9 M12 13 L16 8 M19 11 L24 14" stroke="#a88a5e" stroke-opacity=".75" stroke-width=".75" stroke-linecap="round"/></svg>
+    <svg class="fi-leaf l10" viewBox="0 0 36 22" fill="none"><path d="M3 13 C11 3 25 4 33 11 C23 19 10 18 3 13 Z" stroke="#002FA7" stroke-opacity=".55" stroke-width=".95" stroke-linejoin="round"/><path d="M3 13 C13 11 23 10 31 11" stroke="#002FA7" stroke-opacity=".45" stroke-width=".7" stroke-linecap="round"/></svg>
+  </div>
+  <div class="fi-stage">
+    <div class="fi-kicker"><span>ARCHITECTURAL</span><em></em><span>PRESENTATION</span></div>
+    <!-- Romantic French Classical Villa & Rose Garden Architectural Line-Art SVG -->
+    <div class="fi-sketch-wrap" aria-hidden="true">
+    <svg class="fi-sketch" viewBox="0 0 680 340" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <!-- Subtle drafting baseline & architectural elevation ticks -->
+      <line class="sk-hair" x1="36" y1="292" x2="644" y2="292" stroke="#b69b74" stroke-width="0.8"/>
+      <line class="sk-hair" x1="92" y1="298" x2="588" y2="298" stroke="#002FA7" stroke-opacity="0.35" stroke-width="0.6" stroke-dasharray="3 5"/>
+      <line class="sk-hair" x1="152" y1="46" x2="152" y2="306" stroke="#b69b74" stroke-opacity="0.4" stroke-width="0.55" stroke-dasharray="2 4"/>
+      <line class="sk-hair" x1="528" y1="46" x2="528" y2="306" stroke="#b69b74" stroke-opacity="0.4" stroke-width="0.55" stroke-dasharray="2 4"/>
+
+      <!-- Romantic bottom-to-top architectural unfurl: 1F -> 2F -> 3F/Mansard -> Climbing Rose Vines -->
+      <!-- Tier 1 (1F Portico, Courtyard Step & Arch Door — rises first) -->
+      <g class="fi-tier t1">
+        <path class="sk-main s1" d="M158 292 L158 232 M522 292 L522 232 M150 232 L530 232" stroke="#2c3340" stroke-width="1.35" stroke-linecap="round"/>
+        <line class="sk-fine s1" x1="154" y1="237" x2="526" y2="237" stroke="#b69b74" stroke-width="0.75"/>
+        <path class="sk-main s1" d="M174 292 L174 237 M183 292 L183 237 M268 292 L268 237 M277 292 L277 237 M403 292 L403 237 M412 292 L412 237 M497 292 L497 237 M506 292 L506 237" stroke="#2c3340" stroke-width="1.15"/>
+        <path class="sk-win s1" d="M312 292 L312 254 C312 244 324 240 340 240 C356 240 368 244 368 254 L368 292" stroke="#2c3340" stroke-width="1.2"/>
+        <line class="sk-fine s1" x1="344" y1="292" x2="344" y2="241" stroke="#2c3340" stroke-width="0.85"/>
+        <rect class="sk-win s1" x="196" y="244" width="58" height="48" stroke="#2c3340" stroke-width="1"/>
+        <rect class="sk-win s1" x="426" y="244" width="58" height="48" stroke="#2c3340" stroke-width="1"/>
+        <path class="sk-main s1" d="M294 292 L286 302 L394 302 L386 292" stroke="#2c3340" stroke-width="1.05"/>
+      </g>
+
+      <!-- Tier 2 (2F Classical Colonnade Loggia & Wrought-Iron Scrollwork Balustrade — rises second) -->
+      <g class="fi-tier t2">
+        <path class="sk-main s2" d="M158 232 L158 170 M522 232 L522 170 M150 170 L530 170" stroke="#2c3340" stroke-width="1.35" stroke-linecap="round"/>
+        <line class="sk-fine s2" x1="154" y1="175" x2="526" y2="175" stroke="#b69b74" stroke-width="0.75"/>
+        <path class="sk-main s2" d="M174 232 L174 175 M182 232 L182 175 M268 232 L268 175 M276 232 L276 175 M404 232 L404 175 M412 232 L412 175 M498 232 L498 175 M506 232 L506 175" stroke="#2c3340" stroke-width="1.05"/>
+        <rect class="sk-win s2" x="196" y="182" width="58" height="50" stroke="#2c3340" stroke-width="1"/>
+        <path class="sk-fine s2" d="M225 232 L225 182 M196 202 L254 202" stroke="#2c3340" stroke-opacity="0.5" stroke-width="0.7"/>
+        <rect class="sk-win s2" x="304" y="180" width="72" height="52" stroke="#2c3340" stroke-width="1.1"/>
+        <path class="sk-fine s2" d="M340 232 L340 180 M304 198 L376 198 M304 214 L376 214" stroke="#2c3340" stroke-opacity="0.5" stroke-width="0.7"/>
+        <rect class="sk-win s2" x="426" y="182" width="58" height="50" stroke="#2c3340" stroke-width="1"/>
+        <path class="sk-fine s2" d="M455 232 L455 182 M426 202 L484 202" stroke="#2c3340" stroke-opacity="0.5" stroke-width="0.7"/>
+        <path class="sk-accent s2" d="M182 214 L268 214 M276 214 L404 214 M412 214 L498 214" stroke="#002FA7" stroke-opacity="0.65" stroke-width="0.9"/>
+        <path class="sk-accent s3" d="M194 231 C194 220 206 216 210 223 C214 230 226 226 226 215 M236 231 C236 220 248 216 252 223 M308 231 C308 219 322 216 326 223 C330 230 340 226 340 216 C340 226 350 230 354 223 C358 216 372 219 372 231 M426 231 C426 220 438 216 442 223 C446 230 458 226 458 215 M468 231 C468 220 480 216 484 223" stroke="#b69b74" stroke-width="0.95" stroke-linecap="round"/>
+      </g>
+
+      <!-- Tier 3 (3F Arched Windows, Mansard Roof & Classical Arched Pediment — crowns the ascent) -->
+      <g class="fi-tier t3">
+        <path class="sk-main s3" d="M158 170 L158 106 M522 170 L522 106 M148 106 L532 106" stroke="#2c3340" stroke-width="1.45" stroke-linecap="round"/>
+        <line class="sk-fine s3" x1="152" y1="112" x2="528" y2="112" stroke="#2c3340" stroke-width="0.8"/>
+        <path class="sk-win s3" d="M192 162 L192 128 C192 120 202 117 212 117 C222 117 232 120 232 128 L232 162 Z" stroke="#2c3340" stroke-width="1.05"/>
+        <path class="sk-fine s3" d="M212 162 L212 117 M192 136 L232 136 M192 149 L232 149" stroke="#2c3340" stroke-opacity="0.55" stroke-width="0.7"/>
+        <path class="sk-win s3" d="M310 162 L310 124 C310 115 324 111 340 111 C356 111 370 115 370 124 L370 162 Z" stroke="#2c3340" stroke-width="1.15"/>
+        <path class="sk-fine s3" d="M340 162 L340 111 M310 132 L370 132 M310 147 L370 147" stroke="#2c3340" stroke-opacity="0.55" stroke-width="0.75"/>
+        <path class="sk-win s3" d="M448 162 L448 128 C448 120 458 117 468 117 C478 117 488 120 488 128 L488 162 Z" stroke="#2c3340" stroke-width="1.05"/>
+        <path class="sk-fine s3" d="M468 162 L468 117 M448 136 L488 136 M448 149 L488 149" stroke="#2c3340" stroke-opacity="0.55" stroke-width="0.7"/>
+        <path class="sk-main s4" d="M168 106 L194 64 L486 64 L512 106" stroke="#2c3340" stroke-width="1.35" stroke-linejoin="round"/>
+        <path class="sk-fine s4" d="M184 106 L198 64 M216 106 L226 64 M464 106 L454 64 M496 106 L482 64" stroke="#2c3340" stroke-opacity="0.42" stroke-width="0.7"/>
+        <path class="sk-main s4" d="M276 106 L276 86 C276 86 292 86 302 72 C314 54 326 44 340 44 C354 44 366 54 378 72 C388 86 404 86 404 86 L404 106" stroke="#2c3340" stroke-width="1.45" stroke-linecap="round"/>
+        <path class="sk-accent s4" d="M286 102 C298 92 312 66 340 54 C368 66 382 92 394 102" stroke="#b69b74" stroke-width="0.95"/>
+        <circle class="sk-accent s4" cx="340" cy="78" r="9" stroke="#002FA7" stroke-width="0.95"/>
+        <path class="sk-accent s4" d="M335 78 C335 74 345 74 345 78 C345 82 337 83 336 79 C335 76 342 75 342 78" stroke="#b69b74" stroke-width="0.8"/>
+      </g>
+
+      <!-- Tier 4 (Climbing Romantic Suzhou Rose Vines blooming upward along both sides) -->
+      <g class="fi-tier t4">
+        <path class="sk-rose s4" d="M62 292 C78 268 96 254 114 238 C126 226 138 206 134 186 C130 168 112 162 104 174 C98 184 108 196 118 192 C128 188 126 174 116 174" stroke="#a88a5e" stroke-width="1.1" stroke-linecap="round"/>
+        <path class="sk-rose s4" d="M96 254 C84 242 74 238 66 244 C72 252 84 256 96 254 Z M118 232 C132 232 142 226 146 218 C136 214 124 220 118 232 Z" stroke="#a88a5e" stroke-width="0.95" stroke-linejoin="round"/>
+        <path class="sk-rose s4" d="M90 218 C90 209 102 206 106 213 C110 220 100 227 94 222 C90 218 96 212 100 215" stroke="#002FA7" stroke-opacity="0.72" stroke-width="0.95" stroke-linecap="round"/>
+        <path class="sk-rose s4" d="M618 292 C602 268 584 254 566 238 C554 226 542 206 546 186 C550 168 568 162 576 174 C582 184 572 196 562 192 C552 188 554 174 564 174" stroke="#a88a5e" stroke-width="1.1" stroke-linecap="round"/>
+        <path class="sk-rose s4" d="M584 254 C596 242 606 238 614 244 C608 252 596 256 584 254 Z M562 232 C548 232 538 226 534 218 C544 214 556 220 562 232 Z" stroke="#a88a5e" stroke-width="0.95" stroke-linejoin="round"/>
+        <path class="sk-rose s4" d="M590 218 C590 209 578 206 574 213 C570 220 580 227 586 222 C590 218 584 212 580 215" stroke="#002FA7" stroke-opacity="0.72" stroke-width="0.95" stroke-linecap="round"/>
+      </g>
+    </svg>
+    <div class="fi-curtain"></div>
+    </div>
+
+    <h1 class="fi-title">项目建筑白模</h1>
+    <div class="fi-ornament" aria-hidden="true">
+      <span></span>
+      <svg width="20" height="16" viewBox="0 0 20 16" fill="none"><path d="M10 13 C6 11 4 7 6 4 C8 2 12 2 14 4 C16 7 14 11 10 13 Z M10 5 C8 5 7 7 9 8 C11 9 12 7 10 6" stroke="#a88a5e" stroke-width="1" stroke-linecap="round"/></svg>
+      <span></span>
+    </div>
+    <p class="fi-sub">全案前期网页版 3D 建筑空间白模</p>
+    <div class="fi-cta-slot">
+      <div class="fi-loader" id="fiLoader" aria-live="polite">
+        <div class="fi-progress"><i id="fiBar"></i></div>
+        <div class="fi-pct"><b id="fiPct">0%</b><em>正在构筑法式空间</em></div>
+      </div>
+      <button id="fiEnter" class="fi-enter" type="button">进入白模空间 <em>ENTER</em></button>
+    </div>
+  </div>
+</div>
+<script>
+  const __qs = new URLSearchParams(location.search);
+  if (__qs.has('shot') && !__qs.has('intro')) {
+    document.body.classList.add('shot');
+  } else {
+    // Smooth live 0% -> 100% percentage loader; launches final French villa line-art ONLY after 100% completes!
+    const bar = document.getElementById('fiBar');
+    const pctEl = document.getElementById('fiPct');
+    let cur = 0, tgt = 18, doneCb = null, fired = false;
+    window.__setLoadTarget = (v, cb) => {
+      if (v > tgt) tgt = Math.min(100, v);
+      if (cb) doneCb = cb;
+    };
+    function stepPct() {
+      if (fired) return;
+      const diff = tgt - cur;
+      if (diff > 0.05) {
+        const rate = tgt >= 100 ? Math.max(1.8, diff * 0.22) : Math.max(0.28, diff * 0.075);
+        cur = Math.min(tgt, cur + rate);
+      }
+      const shown = Math.min(100, Math.round(cur));
+      if (bar) bar.style.transform = 'scaleX(' + (Math.max(0.02, cur / 100)).toFixed(4) + ')';
+      if (pctEl) pctEl.textContent = shown + '%';
+      if (tgt >= 100 && cur >= 99.6) {
+        fired = true;
+        if (bar) bar.style.transform = 'scaleX(1)';
+        if (pctEl) pctEl.textContent = '100%';
+        setTimeout(() => {
+          document.body.classList.add('intro-play');
+          if (doneCb) doneCb();
+        }, 260);
+        return;
+      }
+      requestAnimationFrame(stepPct);
+    }
+    requestAnimationFrame(stepPct);
+  }
+</script>
+<script type="module" src="js/w/app.js"></script>
+</body>
+</html>
